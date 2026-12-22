@@ -1,7 +1,7 @@
-fastapi==0.165.2
-uvicorn[standard]==0.56.0
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
 psycopg2-binary==2.9.13
 python-dotenv==1.2.4
 line-bot-sdk==3.28.0
 apscheduler==3.11.3
-pyyaml==6.0.4
+pyyaml==6.0.5

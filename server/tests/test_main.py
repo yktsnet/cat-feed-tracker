@@ -22,7 +22,7 @@ def test_healthz():
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
-# Guarantee: POST /api/events returns 401 with {"detail": "unauthorized"} if the token in Authorization does not match DEVICE_TOKEN.
+# Guarantee: POST /api/events returns 401 with {"detail": "unauthorized"} if the Authorization header is present but is not a Bearer token that matches DEVICE_TOKEN.
 @patch("app.api.events.get_conn")
 def test_events_unauthorized(mock_get_conn):
     response = client.post(
@@ -96,7 +96,7 @@ def test_events_success(mock_get_conn):
 
 # Guarantee: build_today_message() returns a body containing "今日の記録" if there are events for the current day.
 # Guarantee: build_today_message() lists the time of each event as HH:MM.
-# Guarantee: build_today_message() adds the time elapsed since the previous one, as +N時間M分, to the second and later times.
+# Guarantee: build_today_message() adds the time elapsed since the previous one to the second and later times, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
 # Guarantee: build_today_message() includes "本日計N回" at the end.
 @patch("app.line.notify.get_conn")
 def test_build_today_message(mock_get_conn):
@@ -143,8 +143,8 @@ def test_build_scheduled_message_morning(mock_get_conn):
 
 # Guarantee: build_scheduled_message(slot_idx) includes "給餌まとめ（〜HH:MM）" in the heading, with the end time of that time slot.
 # Guarantee: build_scheduled_message(slot_idx) lists the times, as HH:MM, of the current day's events up to the end of that time slot.
-# Guarantee: build_scheduled_message(slot_idx) adds the time elapsed since the previous one, as +N時間M分, to the second and later times.
-# Guarantee: build_scheduled_message(slot_idx) inserts the divider line "─────────" between events that cross the boundary of a previous time slot.
+# Guarantee: build_scheduled_message(slot_idx) adds the time elapsed since the previous one to the second and later times, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
+# Guarantee: build_scheduled_message(slot_idx) inserts the divider line "─────────" between two events when the hour in which a previous time slot ends comes after the hour of the earlier event and not after the hour of the later event.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_afternoon(mock_get_conn):
     mock_conn = MagicMock()
@@ -180,7 +180,7 @@ def test_line_webhook_invalid_signature(mock_parser):
     assert response.status_code == 400
     assert response.json() == {"detail": "invalid signature"}
 
-# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if the body cannot be interpreted for a reason other than signature verification.
+# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if a UTF-8 body cannot be interpreted for a reason other than signature verification.
 @patch("app.api.webhook.parser")
 def test_line_webhook_parse_error_returns_ok(mock_parser):
     # 署名検証以外のパース失敗（空bodyの検証リクエスト等）は例外を握りつぶして200を返す
@@ -326,7 +326,7 @@ def test_scheduler_registers_notify_slots_in_timezone():
             assert fields["minute"] == "0"
             assert job.trigger.timezone == ZoneInfo("Asia/Tokyo")
 
-# Guarantee: A scheduled notification sends a body containing "給餌まとめ（〜HH:MM）" and "この時間帯の記録はありません" if there are no events in that time slot.
+# Guarantee: A scheduled notification sends a body containing "給餌まとめ（〜HH:MM）" and "この時間帯の記録はありません" if there are no events on the current day up to the end of that time slot.
 @patch("app.line.notify._get_line_api")
 @patch("app.line.notify.get_conn")
 def test_send_scheduled_notify_empty_slot_message(mock_get_conn, mock_get_api):

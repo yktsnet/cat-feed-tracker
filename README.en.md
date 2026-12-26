@@ -124,7 +124,7 @@ This tool records the open/close events of a reed switch attached to the feeding
 - Image or video recording via cameras, etc.
 - Multi-tenant operation across multiple households
 
-The behaviors this project guarantees, and the tests that protect them, are listed in the [Guarantee Ledger](docs/guarantees/README.md) (Japanese).
+The behaviors this project guarantees, and the tests that protect them, are listed in [Guarantees](docs/guarantees.md), which is generated from the `Guarantee:` comments right before the tests.
 
 ## Development
 

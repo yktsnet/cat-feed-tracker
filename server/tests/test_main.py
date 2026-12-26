@@ -16,11 +16,13 @@ from app.main import app
 
 client = TestClient(app)
 
+# Guarantee: GET /healthz returns 200 with {"status": "ok"}.
 def test_healthz():
     response = client.get("/healthz")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
+# Guarantee: POST /api/events returns 401 with {"detail": "unauthorized"} if the token in Authorization does not match DEVICE_TOKEN.
 @patch("app.api.events.get_conn")
 def test_events_unauthorized(mock_get_conn):
     response = client.post(
@@ -31,6 +33,7 @@ def test_events_unauthorized(mock_get_conn):
     assert response.status_code == 401
     assert response.json() == {"detail": "unauthorized"}
 
+# Guarantee: POST /api/events returns 403 with {"detail": "device not registered"} if the device is not registered, even when the token is correct.
 @patch("app.api.events.get_conn")
 def test_events_device_not_registered(mock_get_conn):
     mock_conn = MagicMock()
@@ -49,6 +52,7 @@ def test_events_device_not_registered(mock_get_conn):
     assert response.status_code == 403
     assert response.json() == {"detail": "device not registered"}
 
+# Guarantee: POST /api/events returns 200 with {"status": "duplicate", "ignored": true} if there is an event from the same device within the last 30 seconds.
 @patch("app.api.events.get_conn")
 def test_events_duplicate(mock_get_conn):
     mock_conn = MagicMock()
@@ -67,6 +71,7 @@ def test_events_duplicate(mock_get_conn):
     assert response.status_code == 200
     assert response.json() == {"status": "duplicate", "ignored": True}
 
+# Guarantee: POST /api/events returns 201 with a body containing status: "ok", event_id, and received_at when it accepts an event.
 @patch("app.api.events.get_conn")
 def test_events_success(mock_get_conn):
     mock_conn = MagicMock()
@@ -89,6 +94,10 @@ def test_events_success(mock_get_conn):
     assert res_json["event_id"] == 10
     assert "received_at" in res_json
 
+# Guarantee: build_today_message() returns a body containing "今日の記録" if there are events for the current day.
+# Guarantee: build_today_message() lists the time of each event as HH:MM.
+# Guarantee: build_today_message() adds the time elapsed since the previous one, as +N時間M分, to the second and later times.
+# Guarantee: build_today_message() includes "本日計N回" at the end.
 @patch("app.line.notify.get_conn")
 def test_build_today_message(mock_get_conn):
     mock_conn = MagicMock()
@@ -110,6 +119,9 @@ def test_build_today_message(mock_get_conn):
     assert "11:30  +1時間30分" in message
     assert "本日計2回" in message
 
+# Guarantee: build_scheduled_message(slot_idx) includes "給餌まとめ（〜HH:MM）" in the heading, with the end time of that time slot.
+# Guarantee: build_scheduled_message(slot_idx) lists the times, as HH:MM, of the current day's events up to the end of that time slot.
+# Guarantee: build_scheduled_message(slot_idx) includes "本日計N回" at the end.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_morning(mock_get_conn):
     mock_conn = MagicMock()
@@ -129,6 +141,10 @@ def test_build_scheduled_message_morning(mock_get_conn):
     assert "10:00" in message
     assert "本日計1回" in message
 
+# Guarantee: build_scheduled_message(slot_idx) includes "給餌まとめ（〜HH:MM）" in the heading, with the end time of that time slot.
+# Guarantee: build_scheduled_message(slot_idx) lists the times, as HH:MM, of the current day's events up to the end of that time slot.
+# Guarantee: build_scheduled_message(slot_idx) adds the time elapsed since the previous one, as +N時間M分, to the second and later times.
+# Guarantee: build_scheduled_message(slot_idx) inserts the divider line "─────────" between events that cross the boundary of a previous time slot.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_afternoon(mock_get_conn):
     mock_conn = MagicMock()
@@ -150,6 +166,7 @@ def test_build_scheduled_message_afternoon(mock_get_conn):
     assert "─────────" in message
     assert "12:00  +2時間" in message
 
+# Guarantee: POST /api/webhook/line returns 400 with {"detail": "invalid signature"} if verification of X-Line-Signature fails.
 @patch("app.api.webhook.parser")
 def test_line_webhook_invalid_signature(mock_parser):
     from linebot.v3.exceptions import InvalidSignatureError
@@ -163,6 +180,7 @@ def test_line_webhook_invalid_signature(mock_parser):
     assert response.status_code == 400
     assert response.json() == {"detail": "invalid signature"}
 
+# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if the body cannot be interpreted for a reason other than signature verification.
 @patch("app.api.webhook.parser")
 def test_line_webhook_parse_error_returns_ok(mock_parser):
     # 署名検証以外のパース失敗（空bodyの検証リクエスト等）は例外を握りつぶして200を返す
@@ -176,6 +194,8 @@ def test_line_webhook_parse_error_returns_ok(mock_parser):
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
+# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} when it receives a text message correctly signed with LINE_CHANNEL_SECRET.
+# Guarantee: POST /api/webhook/line passes the sender, reply token, and text of a correctly signed text message to handle_message once.
 def test_line_webhook_valid_signature_dispatches_to_handle_message():
     # 正常系: 実署名（HMAC-SHA256）で本物のパーサを通し、handle_message に到達することを検証
     import base64
@@ -220,6 +240,7 @@ def test_events_missing_authorization_header():
     )
     assert response.status_code == 422
 
+# Guarantee: build_today_message() returns None if there are no events for the current day.
 @patch("app.line.notify.get_conn")
 def test_build_today_message_no_events_returns_none(mock_get_conn):
     mock_conn = MagicMock()
@@ -232,6 +253,7 @@ def test_build_today_message_no_events_returns_none(mock_get_conn):
     from app.line.notify import build_today_message
     assert build_today_message() is None
 
+# Guarantee: build_scheduled_message(slot_idx) returns None if there are no target events.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_no_events_returns_none(mock_get_conn):
     mock_conn = MagicMock()
@@ -244,6 +266,7 @@ def test_build_scheduled_message_no_events_returns_none(mock_get_conn):
     from app.line.notify import build_scheduled_message
     assert build_scheduled_message(0) is None
 
+# Guarantee: build_today_message() expresses times in the time zone of the TIMEZONE environment variable.
 @patch("app.line.notify.get_conn")
 def test_build_today_message_respects_timezone_env(mock_get_conn, monkeypatch):
     mock_conn = MagicMock()
@@ -264,6 +287,7 @@ def test_build_today_message_respects_timezone_env(mock_get_conn, monkeypatch):
     assert "10:00" in message
     assert "19:00" not in message
 
+# Guarantee: POST /api/events records an accepted event as one row in feed_events.
 @patch("app.api.events.get_conn")
 def test_events_success_inserts_feed_event(mock_get_conn):
     mock_conn = MagicMock()
@@ -286,6 +310,7 @@ def test_events_success_inserts_feed_event(mock_get_conn):
     ]
     assert len(inserts) == 1
 
+# Guarantee: Scheduled notifications are registered to be sent every day at each time in NOTIFY_SLOTS, in the TIMEZONE time zone.
 def test_scheduler_registers_notify_slots_in_timezone():
     from zoneinfo import ZoneInfo
     from app.main import scheduler
@@ -301,6 +326,7 @@ def test_scheduler_registers_notify_slots_in_timezone():
             assert fields["minute"] == "0"
             assert job.trigger.timezone == ZoneInfo("Asia/Tokyo")
 
+# Guarantee: A scheduled notification sends a body containing "給餌まとめ（〜HH:MM）" and "この時間帯の記録はありません" if there are no events in that time slot.
 @patch("app.line.notify._get_line_api")
 @patch("app.line.notify.get_conn")
 def test_send_scheduled_notify_empty_slot_message(mock_get_conn, mock_get_api):
@@ -320,6 +346,7 @@ def test_send_scheduled_notify_empty_slot_message(mock_get_conn, mock_get_api):
     assert "給餌まとめ（〜11:00）" in body
     assert "この時間帯の記録はありません" in body
 
+# Guarantee: Scheduled notifications are not sent when notify_enabled is false.
 @patch("app.line.notify._get_line_api")
 @patch("app.line.notify.get_conn")
 def test_send_scheduled_notify_disabled_sends_nothing(mock_get_conn, mock_get_api):
@@ -334,6 +361,7 @@ def test_send_scheduled_notify_disabled_sends_nothing(mock_get_conn, mock_get_ap
 
     mock_get_api.return_value.broadcast.assert_not_called()
 
+# Guarantee: The limit alert is not sent when notify_enabled is false.
 @patch("app.line.notify._get_line_api")
 @patch("app.line.notify.get_conn")
 def test_send_alert_if_needed_disabled_sends_nothing(mock_get_conn, mock_get_api):

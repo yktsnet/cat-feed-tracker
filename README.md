@@ -124,7 +124,7 @@ docker compose exec db psql -U cat_feed -d cat_feed \
 - カメラ等による画像・映像記録
 - 複数世帯でのマルチテナント運用
 
-外へ約束している振る舞いとそれを守るテストは [保証台帳](docs/guarantees/README.md) にまとめている。
+外へ約束している振る舞いとそれを守るテストは [保証の一覧](docs/guarantees.md)（英語）にまとめている。一覧はテストの直前の `Guarantee:` コメントから書き出す。
 
 ## Development
 

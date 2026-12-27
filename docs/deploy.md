@@ -1,18 +1,18 @@
-[🇯🇵 日本語](deploy.md) | [🇬🇧 English](deploy.en.md)
+[🇬🇧 English](deploy.md) | [🇯🇵 日本語](deploy.ja.md)
 
-# 本番環境デプロイ手順 (Deployment)
+# Production Deployment Guide
 
-本ドキュメントでは、`cat-feed-tracker` のサーバー（VPSなど）への本番デプロイ手順について説明します。
+This document describes the production deployment procedure for `cat-feed-tracker` on a server (e.g., VPS).
 
 ---
 
-## 1. systemd によるサービス管理
+## 1. Service Management with systemd
 
-本番環境で FastAPI アプリケーションをバックグラウンド実行し、自動起動させるための systemd 設定例です。
+A systemd configuration example for running the FastAPI application in the background with automatic startup.
 
-### サービスファイルの作成
+### Creating the Service File
 
-`/etc/systemd/system/cat-feed-tracker.service` に以下の内容を作成します。
+Create `/etc/systemd/system/cat-feed-tracker.service` with the following content:
 
 ```ini
 [Unit]
@@ -30,7 +30,7 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-### 起動と自動起動の有効化
+### Starting and Enabling the Service
 
 ```bash
 sudo systemctl daemon-reload
@@ -39,9 +39,9 @@ sudo systemctl enable --now cat-feed-tracker
 
 ---
 
-## 2. Nginx リバースプロキシの設定
+## 2. Nginx Reverse Proxy Configuration
 
-FastAPI アプリケーション（ポート 8001 で動作）の前段に Nginx を配置するための設定例です。
+Configuration example for placing Nginx in front of the FastAPI application (running on port 8001).
 
 ```nginx
 server {
@@ -57,43 +57,43 @@ server {
 ```
 
 > [!TIP]
-> Cloudflare を使用して TLS（HTTPS）を終端させることを推奨します。Cloudflare の管理画面で TLS モードを **Full (strict)** に設定し、オリジン証明書を使用してください。
+> We recommend using Cloudflare for TLS (HTTPS) termination. Set the TLS mode to **Full (strict)** in the Cloudflare dashboard and use an origin certificate.
 
 ---
 
-## 3. デプロイ後の疎通確認 (Verification)
+## 3. Post-Deployment Verification
 
-Pico W を接続する前に、外部から API サーバーに正常にアクセスできるか確認します。
+Before connecting the Pico W, verify that the API server is accessible from outside.
 
-### ヘルスチェックの検証
+### Health Check
 
 ```bash
 curl https://your-domain.example.com/healthz
-# {"status":"ok"} が返れば正常
+# Should return {"status":"ok"}
 ```
 
-### LINE Webhook パスの検証
+### LINE Webhook Path Verification
 
 ```bash
-# 署名なしで POST し、400 (Bad Request) が返れば正常（Nginx等での 502 Bad Gateway はNG）
+# POST without a signature — 400 (Bad Request) means the app is reachable (502 Bad Gateway means Nginx/upstream issue)
 curl -s -o /dev/null -w "%{http_code}" -X POST https://your-domain.example.com/api/webhook/line
 # 400
 ```
 
-### エンドツーエンド検証
+### End-to-End Verification
 
-テスト用のイベントをコマンドラインから送信し、データベースに保存されるか検証します。
+Send a test event from the command line and verify it is saved to the database.
 
-1. **テストイベントの送信**
+1. **Send a test event**
    ```bash
    curl -X POST https://your-domain.example.com/api/events \
-     -H "Authorization: Bearer <あなたのDEVICE_TOKEN>" \
+     -H "Authorization: Bearer <YOUR_DEVICE_TOKEN>" \
      -H "Content-Type: application/json" \
      -d '{}'
-   # {"status":"ok","event_id":1,"received_at":"..."} が返れば成功
+   # Should return {"status":"ok","event_id":1,"received_at":"..."}
    ```
 
-2. **データベースの確認**
+2. **Check the database**
    ```bash
    psql cat_feed_tracker -c "SELECT received_at FROM feed_events ORDER BY received_at DESC LIMIT 1;"
    ```

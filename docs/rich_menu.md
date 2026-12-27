@@ -1,64 +1,64 @@
-[🇯🇵 日本語](rich_menu.md) | [🇬🇧 English](rich_menu.en.md)
+[🇬🇧 English](rich_menu.md) | [🇯🇵 日本語](rich_menu.ja.md)
 
-# LINE リッチメニューと Webhook 連携仕様
+# LINE Rich Menu & Webhook Integration
 
-本ドキュメントでは、LINE Messaging API との連携設定、リッチメニューのボタン配置、および関連する操作仕様について説明します。
-
----
-
-## 1. LINE Messaging API 設定
-
-1. [LINE Developers Console](https://developers.line.biz/) にログインし、プロバイダおよび Messaging API チャネルを作成します。
-2. チャネル設定で Webhook を有効にし、URL に `https://your-domain.example.com/api/webhook/line` を指定します。
-3. チャネルシークレット (`LINE_CHANNEL_SECRET`) とチャネルアクセストークン（長期 - `LINE_CHANNEL_ACCESS_TOKEN`）を取得し、サーバー側の `.env` に設定します。
+This document describes the LINE Messaging API integration, rich menu button layout, and related operation specifications.
 
 ---
 
-## 2. リッチメニューのボタン動作フロー
+## 1. LINE Messaging API Setup
 
-本プロジェクトのリッチメニューは 2×2 のグリッド構成で、各領域をタップするとユーザーから特定のテキストメッセージが自動送信され、Webhook 経由でサーバーが応答します。
+1. Log in to the [LINE Developers Console](https://developers.line.biz/), and create a provider and a Messaging API channel.
+2. Enable Webhook in the channel settings and set the URL to `https://your-domain.example.com/api/webhook/line`.
+3. Obtain the channel secret (`LINE_CHANNEL_SECRET`) and long-lived channel access token (`LINE_CHANNEL_ACCESS_TOKEN`), and set them in the server's `.env` file.
 
-| ボタン | 送信テキスト | 処理・レスポンス内容 |
+---
+
+## 2. Rich Menu Button Actions
+
+The rich menu uses a 2×2 grid layout. Tapping each area automatically sends a specific text message from the user, which the server processes via the Webhook.
+
+| Button | Sent Text | Response |
 |---|---|---|
-| **今日の記録** | `今日の記録` | 現時点までの当日の給餌ログを一覧で返します。 |
-| **平均** | `平均` | 直近4週間の週平均と、直近3ヶ月の月平均（給餌イベントがあった日のみを有効日として計算）を返します。 |
-| **体重** | `体重` | 猫の選択（`config/cats.yaml` に定義した猫名が番号付きで表示）および体重数値入力の2ステップ対話を開始し、記録完了後に履歴5件と給餌平均を表示します。 |
-| **設定** | `設定` | 現在の通知のオン/オフ状態および上限警告回数を表示し、変更コマンドを案内します。 |
+| **Today's Log** | `今日の記録` | Returns a list of today's feeding events so far. |
+| **Average** | `平均` | Returns the weekly average for the last 4 weeks and the monthly average for the last 3 months (counting only days with feeding events). |
+| **Weight** | `体重` | Starts a two-step dialog: select a cat (cats defined in `config/cats.yaml` are shown numbered) then enter the weight. After recording, displays the last 5 weight entries and feeding averages. |
+| **Settings** | `設定` | Shows the current notification on/off status and daily alert threshold, with instructions for changing them. |
 
-### 追加テキストコマンド
-- **`通知オン`** / **`通知オフ`**：通知の有効/無効を直接切り替えます。
-- **`上限変更`**：1日の上限警告回数の変更対話（回数入力待ち）を開始します。
-- **`キャンセル`**：任意の対話入力待ちステートから抜け、処理をキャンセルします。
+### Additional Text Commands
+- **`通知オン`** / **`通知オフ`**: Directly toggle notifications on/off.
+- **`上限変更`**: Starts a dialog to change the daily alert threshold (waits for numeric input).
+- **`キャンセル`**: Exits any pending dialog state and cancels the operation.
 
 ---
 
-## 3. リッチメニューの登録手順
+## 3. Rich Menu Registration
 
-提供されている `setup_rich_menu.py` スクリプトを実行することで、LINE 公式アカウントに 2×2 のリッチメニュー画像をアップロードし、アクションを設定できます。
+Run the provided `setup_rich_menu.py` script to upload a 2×2 rich menu image and configure actions for the LINE official account.
 
-### 実行方法
+### How to Run
 
 ```bash
-# NixOS 環境の場合
+# NixOS environment
 nix-shell -p python3Packages.pillow --run "python server/scripts/setup_rich_menu.py"
 
-# その他の環境の場合
+# Other environments
 pip install Pillow
-LINE_CHANNEL_ACCESS_TOKEN=<あなたのチャネルアクセストークン> python server/scripts/setup_rich_menu.py
+LINE_CHANNEL_ACCESS_TOKEN=<YOUR_CHANNEL_ACCESS_TOKEN> python server/scripts/setup_rich_menu.py
 ```
 
 ---
 
-## 4. サンプル体重データ
+## 4. Sample Weight Data
 
-テストや表示確認用に、データベースへインポートできるサンプルの体重記録 SQL です。
+Sample weight records that can be imported into the database for testing and display verification.
 
 ```sql
 INSERT INTO cat_weights (cat_id, weight_kg, recorded_at) VALUES
   (1, 4.2, '2026-01-15'), (1, 4.3, '2026-02-01'), (1, 4.1, '2026-02-15'),
-  (1, 4.4, '2026-03-01'), (1, 4.3, '2026-03-15'),  -- タマ
+  (1, 4.4, '2026-03-01'), (1, 4.3, '2026-03-15'),  -- Tama
   (2, 3.8, '2026-01-15'), (2, 3.9, '2026-02-01'), (2, 3.7, '2026-02-15'),
-  (2, 3.8, '2026-03-01'), (2, 3.9, '2026-03-15'),  -- ミケ
+  (2, 3.8, '2026-03-01'), (2, 3.9, '2026-03-15'),  -- Mike
   (3, 5.1, '2026-01-15'), (3, 5.0, '2026-02-01'), (3, 5.2, '2026-02-15'),
-  (3, 5.1, '2026-03-01'), (3, 5.3, '2026-03-15');  -- クロ
+  (3, 5.1, '2026-03-01'), (3, 5.3, '2026-03-15');  -- Kuro
 ```

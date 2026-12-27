@@ -1,8 +1,8 @@
 """
 cat-feed-tracker / server/app/config.py
-起動時に config/cats.yaml を読み込み、猫プロファイルリストを公開する。
-ファイルが存在しない場合はエラーで起動失敗（デフォルト値は持たない）。
-環境変数 TIMEZONE / NOTIFY_SLOTS もここで一元管理する。
+Loads config/cats.yaml at startup and exposes the list of cat profiles.
+Startup fails with an error if the file does not exist (there are no defaults).
+The environment variables TIMEZONE / NOTIFY_SLOTS are also managed here.
 """
 
 import os
@@ -10,21 +10,21 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import yaml
 
-# server/app/config.py -> server/app/ -> server/ -> プロジェクトルート
+# server/app/config.py -> server/app/ -> server/ -> project root
 _CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "cats.yaml"
 
 
 def _load_cats() -> list[dict]:
     if not _CONFIG_PATH.exists():
         raise FileNotFoundError(
-            f"cats.yaml が見つかりません: {_CONFIG_PATH}\n"
-            "プロジェクトルートに config/cats.yaml を作成してください。"
+            f"cats.yaml not found: {_CONFIG_PATH}\n"
+            "Create config/cats.yaml in the project root."
         )
     with _CONFIG_PATH.open(encoding="utf-8") as f:
         data = yaml.safe_load(f)
     cats = data.get("cats", [])
     if not cats:
-        raise ValueError("cats.yaml の cats リストが空です。")
+        raise ValueError("The cats list in cats.yaml is empty.")
     return cats
 
 
@@ -38,7 +38,7 @@ def _parse_notify_slots(raw: str) -> list[tuple[int, int]]:
 
 
 def get_tz() -> ZoneInfo:
-    """TIMEZONE 環境変数から ZoneInfo を返す（デフォルト: Asia/Tokyo）"""
+    """Return the ZoneInfo from the TIMEZONE environment variable (default: Asia/Tokyo)"""
     return ZoneInfo(os.getenv("TIMEZONE", "Asia/Tokyo"))
 
 

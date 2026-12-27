@@ -1,16 +1,16 @@
 """
 cat-feed-tracker / pico/main.py
-Pico W: リードスイッチ検知 → VPS へイベント送信
+Pico W: detect the reed switch -> send events to the VPS
 
-接続:
-  - GP14 : リードスイッチ（GND と短絡でLOW = 閉状態）
-  - 内蔵プルアップ使用
+Wiring:
+  - GP14 : reed switch (LOW when shorted to GND = closed)
+  - uses the internal pull-up
 
-状態:
-  - LOW  = 棚が閉じている（磁石がリードスイッチに近い）
-  - HIGH = 棚が開いた → 給餌イベント
+States:
+  - LOW  = the shelf is closed (the magnet is near the reed switch)
+  - HIGH = the shelf opened -> feeding event
 
-secrets.py（Pico W本体のみ・dotfiles非管理）:
+secrets.py (only on the Pico W itself, not managed in dotfiles):
   WIFI_SSID, WIFI_PASSWORD, SERVER_URL, DEVICE_TOKEN
 """
 
@@ -29,9 +29,9 @@ COOLDOWN_SEC = 30
 RETRY_MAX = 3
 RETRY_WAIT_MS = 2000
 
-# 連続エラーがこの回数に達したら machine.reset()
+# machine.reset() once consecutive errors reach this count
 MAX_CONSECUTIVE_ERRORS = 10
-# WiFi 接続状態を確認する間隔（秒）
+# Interval for checking the WiFi connection (seconds)
 WIFI_CHECK_INTERVAL_SEC = 60
 
 switch = Pin(PIN_SWITCH, Pin.IN, Pin.PULL_UP)
@@ -54,7 +54,7 @@ def connect_wifi():
 
 
 def ensure_wifi():
-    """WiFi が切れていたら再接続を試みる。成功で True。"""
+    """Try to reconnect if WiFi is down. True on success."""
     wlan = network.WLAN(network.STA_IF)
     if wlan.isconnected():
         return True
@@ -119,7 +119,7 @@ def main():
     sync_ntp()
 
     prev_state = switch.value()
-    last_open_time = utime.time()  # 起動直後はクールダウン扱い（誤送信防止）
+    last_open_time = utime.time()  # treat right after boot as cooldown (prevents false sends)
     print(
         "cat-feed-tracker started. initial state:", "OPEN" if prev_state else "CLOSED"
     )
@@ -129,7 +129,7 @@ def main():
 
     while True:
         try:
-            # 定期的に WiFi 接続を確認
+            # Check the WiFi connection periodically
             now = utime.time()
             if now - last_wifi_check >= WIFI_CHECK_INTERVAL_SEC:
                 last_wifi_check = now

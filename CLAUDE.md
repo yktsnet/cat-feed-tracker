@@ -1,41 +1,41 @@
 # CLAUDE.md
 
-## コマンド
+## Commands
 
-- テスト: `cd server && PYTHONPATH=. pytest`（外部 DB 不要なモック構成）
-- 構文チェック: `python -m py_compile server/app/main.py`（変更ファイルごと）
-- 依存: `nix-shell` に入れば venv 作成と pip install が自動実行される。**`pip install` を直接実行しない**（`nix-shell` 外での pip / ensurepip は禁止）
-- テスト実行: `nix-shell --run "cd server && PYTHONPATH=. pytest"`
+- Test: `cd server && PYTHONPATH=. pytest` (mocked, no external DB needed)
+- Syntax check: `python -m py_compile server/app/main.py` (per changed file)
+- Dependencies: entering `nix-shell` automatically creates the venv and runs pip install. **Do not run `pip install` directly** (pip / ensurepip outside `nix-shell` is prohibited)
+- Running the tests: `nix-shell --run "cd server && PYTHONPATH=. pytest"`
 
-## アーキテクチャの要点
+## Architecture essentials
 
-- Pico W（MicroPython）が給餌棚のリードスイッチ開閉を検知し `POST /api/events` で FastAPI サーバへ送信。
-- サーバは PostgreSQL に記録し、APScheduler で 1 日 3 回（JST 11:00 / 16:00 / 21:00）LINE にまとめ通知。
-- LINE Webhook で給餌履歴・体重記録・設定変更を対話的に操作。
-- DB は psycopg2 の生 SQL（ORM なし）。マイグレーションは `server/migrations/` に生 SQL、手動適用。
+- A Pico W (MicroPython) detects the reed switch of the feeding shelf opening and closing, and sends `POST /api/events` to the FastAPI server.
+- The server records to PostgreSQL, and APScheduler sends a summary notification to LINE 3 times a day (JST 11:00 / 16:00 / 21:00).
+- Feeding history, weight records and setting changes are operated interactively through the LINE Webhook.
+- The DB uses raw SQL with psycopg2 (no ORM). Migrations are raw SQL in `server/migrations/`, applied by hand.
 
-## 規約
+## Conventions
 
-- SQL のパラメータは `%s` プレースホルダで渡す。
-- サーバのテストは `get_conn` を mock し、外部 DB に依存させない。
-- `pico/main.py` は MicroPython 固有のモジュール（`machine`, `network` 等）を使うので、標準 Python では動かない。接続情報は `pico/secrets.py`（ignore 対象）に置く。
+- Pass SQL parameters with `%s` placeholders.
+- Server tests mock `get_conn` and do not depend on an external DB.
+- `pico/main.py` uses MicroPython-specific modules (`machine`, `network`, etc.), so it does not run on standard Python. Put connection information in `pico/secrets.py` (ignored).
 
-### 既知のハードコード（OSS 向け外部化の対象）
+### Known hardcoding (to be externalized for OSS)
 
-- 猫名・絵文字: `webhook.py` の `CAT_NAMES`, `CAT_EMOJI`
-- タイムゾーン: `JST = timedelta(hours=9)` が `webhook.py`, `notify.py` に散在
-- 通知時刻: `main.py` の cron 時刻（UTC 2,7,12）、`notify.py` の `SLOT_LABELS` / スロット境界
+- Cat names and emoji: `CAT_NAMES`, `CAT_EMOJI` in `webhook.py`
+- Time zone: `JST = timedelta(hours=9)` is scattered over `webhook.py` and `notify.py`
+- Notification times: the cron times in `main.py` (UTC 2,7,12), and `SLOT_LABELS` / the slot boundaries in `notify.py`
 
-## 保証
+## Guarantees
 
-サーバの HTTP API（`GET /healthz`・`POST /api/events`・`POST /api/webhook/line`）と、LINE に届く通知の本文が約束することを、それを守るテストの直前に `# Guarantee: <英語の1文>` として書く。通知の本文はテストが関数を直接呼んでいても、そのまま利用者に届くので載せる。DB スキーマ・SQL・Pico W 側の実装、LINE の画面での見え方、手で確かめる操作、構文チェックは保証にしない。
+What the server's HTTP API (`GET /healthz`, `POST /api/events`, `POST /api/webhook/line`) and the body of the notifications delivered to LINE promise is written as `# Guarantee: <one English sentence>` right before the test that holds it. The notification body is included even where the test calls the function directly, because it reaches the user as is. The DB schema, SQL, the implementation on the Pico W side, how things look on the LINE screen, operations checked by hand, and syntax checks are not guarantees.
 
-- 保証を足す・変える・消すときは、先に Issue の保証節に英文と日本語訳を置き、user の承認を受ける
-- コメントを直したら `python3 .claude/scripts/guarantees.py list --write` で `docs/guarantees.md` を書き出す。手で直さない
-- commit の前に `python3 .claude/scripts/guarantees.py changed` を実行し、承認していない保証が出たら user に聞く
+- Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
+- After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit it by hand
+- Before committing, run `python3 .claude/scripts/guarantees.py changed` and ask the user about any guarantee it reports that was not approved
 
 ## 検証手段
 
 - `nix-shell --run "cd server && PYTHONPATH=. pytest"`
-- 変更した `.py` に `python -m py_compile`
-- `pico/` 変更時は MicroPython 構文互換を目視確認（標準 Python では import 不可）
+- `python -m py_compile` on the changed `.py`
+- When changing `pico/`, check MicroPython syntax compatibility by eye (it cannot be imported on standard Python)

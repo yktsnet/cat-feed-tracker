@@ -1,6 +1,6 @@
 """
 cat-feed-tracker / server/app/api/webhook.py
-LINE Webhook エンドポイント
+LINE Webhook endpoint
 """
 
 import os
@@ -32,7 +32,7 @@ async def line_webhook(
         raise HTTPException(status_code=400, detail="invalid signature")
     except Exception as e:
         logger.warning("webhook parse error: %s", e)
-        # 検証リクエスト（空body）は正常に200を返す
+        # A verification request (empty body) returns 200 normally
         return {"status": "ok"}
 
     for event in events:

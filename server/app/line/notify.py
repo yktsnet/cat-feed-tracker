@@ -1,6 +1,6 @@
 """
 cat-feed-tracker / server/app/line/notify.py
-LINE通知送信ロジック
+LINE notification logic
 """
 
 import os
@@ -33,8 +33,8 @@ def _format_duration(minutes: int) -> str:
 
 def build_scheduled_message(slot_idx: int) -> str | None:
     """
-    slot_idx: NOTIFY_SLOTS のインデックス（0=1スロット目、1=2スロット目、…）
-    その日の0時ローカルからslot時刻までの全イベントを累計で返す
+    slot_idx: index into NOTIFY_SLOTS (0 = 1st slot, 1 = 2nd slot, ...)
+    Returns all events of the day, accumulated from 00:00 local time to the slot time
     """
     tz = get_tz()
     slots = NOTIFY_SLOTS
@@ -71,7 +71,7 @@ def build_scheduled_message(slot_idx: int) -> str | None:
     if not rows:
         return None
 
-    # それ以前のスロット境界時刻（hour のみ）で区切り線を挿入
+    # Insert a separator at the earlier slot boundary times (hour only)
     boundaries = [h for h, _ in slots[:slot_idx]]
 
     lines = [f"🐱 給餌まとめ（{slot_label}）\n"]
@@ -83,7 +83,7 @@ def build_scheduled_message(slot_idx: int) -> str | None:
         local_time = received_at.astimezone(tz)
         hour = local_time.hour
 
-        # 区切り線を挿入
+        # Insert a separator
         for b in boundaries:
             if prev_boundary < b <= hour:
                 if section_count > 0:
@@ -105,7 +105,7 @@ def build_scheduled_message(slot_idx: int) -> str | None:
 
 
 def build_today_message() -> str | None:
-    """今日の記録：0時ローカルから現在時刻までの全イベント"""
+    """Today's record: all events from 00:00 local time until now"""
     tz = get_tz()
     now_utc = datetime.now(timezone.utc)
     today_local = now_utc.astimezone(tz).date()
@@ -183,11 +183,11 @@ def send_scheduled_notify(slot_idx: int) -> None:
 
 
 def send_alert_if_needed() -> None:
-    """上限超過アラート：当日未発火の場合のみ送信"""
+    """Over-limit alert: sent only if it has not fired today"""
     conn = get_conn()
     try:
         with conn.cursor() as cur:
-            # 設定取得
+            # Get the settings
             cur.execute(
                 "SELECT value FROM feeding_rules WHERE key IN ('alert_limit', 'notify_enabled') ORDER BY key"
             )
@@ -200,14 +200,14 @@ def send_alert_if_needed() -> None:
             if row and row[0] == "false":
                 return
 
-            # 今日の発火済み確認
+            # Check whether it already fired today
             tz = get_tz()
             today_jst = datetime.now(timezone.utc).astimezone(tz).date()
             cur.execute("SELECT 1 FROM alert_fired WHERE fired_date = %s", (today_jst,))
             if cur.fetchone():
                 return
 
-            # 今日の給餌回数
+            # Today's feeding count
             day_start_utc = datetime(
                 today_jst.year, today_jst.month, today_jst.day, tzinfo=tz
             ).astimezone(timezone.utc)
@@ -220,7 +220,7 @@ def send_alert_if_needed() -> None:
             if count <= limit:
                 return
 
-        # アラート送信
+        # Send the alert
         body = f"⚠️ 本日の給餌が{limit}回を超えました（現在{count}回）"
         api = _get_line_api()
         api.broadcast(BroadcastRequest(messages=[TextMessage(text=body)]))

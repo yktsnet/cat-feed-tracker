@@ -1,5 +1,5 @@
 -- cat-feed-tracker / 003_weight.sql
--- M3: 体重記録テーブル
+-- M3: weight record table
 
 CREATE TABLE cat_weights (
     id           BIGSERIAL PRIMARY KEY,
@@ -9,12 +9,12 @@ CREATE TABLE cat_weights (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 同じ猫の同じ日に複数回測った場合も蓄積する（重複は許可）
--- 最新値を正本にしたい場合は created_at DESC で取る
+-- Measuring the same cat several times on the same day also accumulates (duplicates are allowed)
+-- To treat the latest value as authoritative, take it with created_at DESC
 CREATE INDEX idx_cat_weights_cat_recorded
     ON cat_weights (cat_id, recorded_at DESC, created_at DESC);
 
--- 猫マスタコメント（テーブルはなく cat_id の定数として管理）
+-- Cat master comment (there is no table; managed as constants of cat_id)
 -- 1: たま
 -- 2: みけ
 -- 3: くろ

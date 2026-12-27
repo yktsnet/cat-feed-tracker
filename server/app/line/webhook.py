@@ -77,8 +77,8 @@ def handle_average(reply_token: str) -> None:
 
 
 def _build_average_text() -> str:
-    """Return the feeding average text (also reused in the display after recording a weight).
-    Averages count only days that have a record as valid days.
+    """Return the feeding averages as text (also shown after a weight is recorded).
+    Only days with a record count toward the averages.
     """
     tz = get_tz()
     now_utc = datetime.now(timezone.utc)
@@ -179,7 +179,7 @@ def handle_settings(reply_token: str) -> None:
 
 # ── Weight handlers ───────────────────────────────────────────────────────────
 def handle_weight_start(reply_token: str) -> None:
-    """Show the choice of cats and prompt for a number"""
+    """Show the list of cats and prompt for a number"""
     cat_lines = "\n".join(
         f"{i + 1}. {cat['emoji']} {cat['name']}"
         for i, cat in enumerate(CAT_PROFILES)
@@ -209,7 +209,7 @@ def handle_weight_cat_selected(user_id: str, reply_token: str, cat_id: int) -> N
 
 
 def handle_weight_record(user_id: str, reply_token: str, text: str) -> None:
-    """Save the weight to the DB and return the last 5 records + the feeding averages"""
+    """Save the weight to the DB and reply with the last 5 records + the feeding averages"""
     cat_id = _waiting_weight_input[user_id]
     cat_name = CAT_NAMES[cat_id]
     emoji = CAT_EMOJI[cat_id]
@@ -285,7 +285,7 @@ def handle_message(user_id: str, reply_token: str, text: str) -> None:
         _reply(reply_token, "キャンセルしました。")
         return
 
-    # ── Waiting for the limit count ──
+    # ── Waiting for a new limit ──
     if user_id in _waiting_limit_input:
         if not text.isdigit():
             _reply(

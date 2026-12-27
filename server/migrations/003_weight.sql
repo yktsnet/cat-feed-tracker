@@ -9,12 +9,12 @@ CREATE TABLE cat_weights (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Measuring the same cat several times on the same day also accumulates (duplicates are allowed)
--- To treat the latest value as authoritative, take it with created_at DESC
+-- Several measurements of one cat on the same day are all kept (duplicates are allowed)
+-- If the latest value should win, select it with created_at DESC
 CREATE INDEX idx_cat_weights_cat_recorded
     ON cat_weights (cat_id, recorded_at DESC, created_at DESC);
 
--- Cat master comment (there is no table; managed as constants of cat_id)
+-- Cat master list, as a comment (there is no table; cat_id values are constants)
 -- 1: たま
 -- 2: みけ
 -- 3: くろ

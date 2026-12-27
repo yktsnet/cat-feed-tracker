@@ -34,7 +34,7 @@ def _format_duration(minutes: int) -> str:
 def build_scheduled_message(slot_idx: int) -> str | None:
     """
     slot_idx: index into NOTIFY_SLOTS (0 = 1st slot, 1 = 2nd slot, ...)
-    Returns all events of the day, accumulated from 00:00 local time to the slot time
+    Builds a message covering the day's events from 00:00 local time to the slot time
     """
     tz = get_tz()
     slots = NOTIFY_SLOTS
@@ -71,7 +71,7 @@ def build_scheduled_message(slot_idx: int) -> str | None:
     if not rows:
         return None
 
-    # Insert a separator at the earlier slot boundary times (hour only)
+    # Separators go at the boundaries of earlier slots (hour only)
     boundaries = [h for h, _ in slots[:slot_idx]]
 
     lines = [f"🐱 給餌まとめ（{slot_label}）\n"]

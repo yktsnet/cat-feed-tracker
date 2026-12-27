@@ -1,6 +1,6 @@
 """
 cat-feed-tracker / pico/main.py
-Pico W: detect the reed switch -> send events to the VPS
+Pico W: watch the reed switch -> send events to the VPS
 
 Wiring:
   - GP14 : reed switch (LOW when shorted to GND = closed)
@@ -119,7 +119,7 @@ def main():
     sync_ntp()
 
     prev_state = switch.value()
-    last_open_time = utime.time()  # treat right after boot as cooldown (prevents false sends)
+    last_open_time = utime.time()  # start in cooldown right after boot (prevents false sends)
     print(
         "cat-feed-tracker started. initial state:", "OPEN" if prev_state else "CLOSED"
     )

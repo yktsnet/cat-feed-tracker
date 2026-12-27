@@ -9,10 +9,10 @@
 
 ## Architecture essentials
 
-- A Pico W (MicroPython) detects the reed switch of the feeding shelf opening and closing, and sends `POST /api/events` to the FastAPI server.
+- A Pico W (MicroPython) uses a reed switch to detect the feeding shelf opening and closing, and sends `POST /api/events` to the FastAPI server.
 - The server records to PostgreSQL, and APScheduler sends a summary notification to LINE 3 times a day (JST 11:00 / 16:00 / 21:00).
-- Feeding history, weight records and setting changes are operated interactively through the LINE Webhook.
-- The DB uses raw SQL with psycopg2 (no ORM). Migrations are raw SQL in `server/migrations/`, applied by hand.
+- Users view the feeding history, record weights and change settings interactively through the LINE Webhook.
+- DB access is raw SQL through psycopg2 (no ORM). Migrations are raw SQL in `server/migrations/`, applied by hand.
 
 ## Conventions
 
@@ -28,7 +28,7 @@
 
 ## Guarantees
 
-What the server's HTTP API (`GET /healthz`, `POST /api/events`, `POST /api/webhook/line`) and the body of the notifications delivered to LINE promise is written as `# Guarantee: <one English sentence>` right before the test that holds it. The notification body is included even where the test calls the function directly, because it reaches the user as is. The DB schema, SQL, the implementation on the Pico W side, how things look on the LINE screen, operations checked by hand, and syntax checks are not guarantees.
+Each promise made by the server's HTTP API (`GET /healthz`, `POST /api/events`, `POST /api/webhook/line`) and by the body of the notifications delivered to LINE is written as `# Guarantee: <one English sentence>` right before the test that holds it. The notification body counts even where the test calls the function directly, because the user receives it as is. The DB schema, SQL, the implementation on the Pico W side, how things look on the LINE screen, operations checked by hand, and syntax checks are not guarantees.
 
 - Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
 - After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit it by hand
@@ -37,5 +37,5 @@ What the server's HTTP API (`GET /healthz`, `POST /api/events`, `POST /api/webho
 ## 検証手段
 
 - `nix-shell --run "cd server && PYTHONPATH=. pytest"`
-- `python -m py_compile` on the changed `.py`
-- When changing `pico/`, check MicroPython syntax compatibility by eye (it cannot be imported on standard Python)
+- `python -m py_compile` on changed `.py` files
+- When changing `pico/`, check by eye that the syntax works in MicroPython (it cannot be imported on standard Python)

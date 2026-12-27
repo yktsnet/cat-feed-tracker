@@ -32,7 +32,7 @@ async def line_webhook(
         raise HTTPException(status_code=400, detail="invalid signature")
     except Exception as e:
         logger.warning("webhook parse error: %s", e)
-        # A verification request (empty body) returns 200 normally
+        # Return 200 as usual for a verification request (empty body)
         return {"status": "ok"}
 
     for event in events:

@@ -29,14 +29,14 @@ flowchart TD
 ```
 
 
-## Quick Start
+## Quick start
 
-Using Docker Compose, you can start the entire environment including PostgreSQL in one command.
+Docker Compose starts the whole environment, including PostgreSQL, with one command.
 
 ### Prerequisites
 
 - **Hardware**: Raspberry Pi Pico W, reed switch, magnet
-- **External Services**: LINE Developers account (Messaging API channel)
+- **External services**: LINE Developers account (Messaging API channel)
 - **Runtime**: Docker Compose (for production, a domain capable of HTTPS termination)
 
 ### Setup
@@ -45,7 +45,7 @@ Using Docker Compose, you can start the entire environment including PostgreSQL 
 git clone https://github.com/yktsnet/cat-feed-tracker.git
 cd cat-feed-tracker
 
-# Create environment variables file and fill in LINE tokens
+# Create the environment file and fill in the LINE tokens
 cp .env.example .env
 # Replace LINE_CHANNEL_SECRET and LINE_CHANNEL_ACCESS_TOKEN with actual values
 
@@ -56,7 +56,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-After starting, register the Pico W's DEVICE_TOKEN in the DB:
+Once it is up, register the Pico W's DEVICE_TOKEN in the DB:
 
 ```bash
 docker compose exec db psql -U cat_feed -d cat_feed \
@@ -69,15 +69,15 @@ docker compose exec db psql -U cat_feed -d cat_feed \
 
 ## Overview
 
-This tool records the open/close events of a reed switch attached to the feeding shelf door as "feeding events," and delivers them as a digest to LINE — the chat family members already use — so everyone naturally shares who fed the cats and when. Instead of notifying on every event, it sends three aggregated notifications per day to avoid notification fatigue while still detecting overfeeding.
+This tool records each open/close of a reed switch on the feeding shelf door as a "feeding event" and sends a digest to LINE, the chat the family already uses, so everyone naturally knows who fed the cats and when. It sends three summaries a day instead of notifying on every event, which avoids notification fatigue and still catches overfeeding.
 
-## Key Features
+## Key features
 
 - **Automatic Event Detection**: Detects open/close events from the reed switch (200ms debounce, 30-second cooldown).
 - **Scheduled Summary Notifications**: Sends a LINE broadcast with feeding records grouped by time slot, 3 times daily (JST 11:00 / 16:00 / 21:00).
-- **Over-Limit Alert**: Delivers a one-time warning notification on the day when the daily feeding count exceeds the configured limit.
+- **Over-Limit Alert**: Sends a warning, at most once a day, when the day's feeding count exceeds the configured limit.
 - **Weight Management**: Records per-cat weight from LINE and displays it alongside feeding history and average feeding counts.
-- **LINE Rich Menu**: One-tap access from LINE to "Today's Records", "Feeding Average", "Weight", and "Settings".
+- **LINE Rich Menu**: One-tap access from LINE to "Today's records", "Feeding Average", "Weight", and "Settings".
 
 ## Architecture
 
@@ -97,31 +97,31 @@ This tool records the open/close events of a reed switch attached to the feeding
   Rich menu integration: Today's records / Average / Weight / Settings
 ```
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology | Reason |
 |---|---|---|
-| **Device** | Raspberry Pi Pico W (MicroPython) | Sufficient and inexpensive for reed-switch detection. Built-in Wi-Fi handles HTTPS sending on a single device. |
+| **Device** | Raspberry Pi Pico W (MicroPython) | Cheap, and enough to read a reed switch. With built-in Wi-Fi, one board also does the HTTPS sending. |
 | **Backend** | FastAPI (Python 3.11+) | Lightweight API with auto-generated OpenAPI docs. Hosts APScheduler for scheduled notifications. |
-| **Database** | PostgreSQL 16 | Accessed with raw SQL via psycopg2, keeping the design simple without an ORM. |
-| **Notification** | LINE Messaging API | Broadcasts to the channel family members already use, with rich-menu interactive operation. |
-| **Infra** | Docker Compose / Nginx / Cloudflare | Starts everything including the DB in one command; HTTPS terminated via Cloudflare. |
+| **Database** | PostgreSQL 16 | Accessed with raw SQL through psycopg2. Leaving out an ORM keeps the design simple. |
+| **Notification** | LINE Messaging API | Broadcasts to a channel the family already uses. The rich menu adds interactive operation. |
+| **Infra** | Docker Compose / Nginx / Cloudflare | One command starts everything, including the DB. Cloudflare terminates HTTPS. |
 
-## Design Decisions
+## Design decisions
 
-- **Raw SQL via psycopg2, no ORM**: The schema is small and migrations are applied manually, so the abstraction layer's cost was avoided.
-- **Scheduled digests instead of per-event notifications**: Notifying on every open/close is noisy, so notifications are limited to three time-slot digests per day, with an immediate alert only once per day when overfeeding occurs.
-- **Externalized configuration for cat names, notification times, etc.**: Values that vary per household are pulled out into `config/` so they can be adjusted without code changes.
+- **Raw SQL via psycopg2, no ORM**: The schema is small and applying migrations by hand is enough, so we don't pay for an abstraction layer.
+- **Scheduled digests instead of per-event notifications**: A notification on every open/close is noisy, so there are only three time-slot digests a day, plus an immediate alert, at most once a day, on overfeeding.
+- **Externalized configuration for cat names, notification times, etc.**: Values that differ between households live in `config/`, so you can adjust them without changing code.
 
 ## Scope
 
 **Focus:**
-- Detecting, recording, and LINE-notifying feeding-shelf open/close, plus weight management
-- Daily feeding sharing among a small family
+- Detecting and recording when the feeding shelf opens and closes, sending LINE notifications about it, and managing weights
+- Day-to-day sharing of who has fed the cats within a small family
 
 **Out of Scope:**
-- Measuring the actual amount of food (only open/close counts are handled)
-- Image or video recording via cameras, etc.
+- Measuring the actual amount of food (it only counts openings and closings)
+- Recording images or video, for example with a camera
 - Multi-tenant operation across multiple households
 
 The behaviors this project guarantees, and the tests that protect them, are listed in [Guarantees](docs/guarantees.md), which is generated from the `Guarantee:` comments right before the tests.
@@ -130,7 +130,7 @@ The behaviors this project guarantees, and the tests that protect them, are list
 
 Steps for developing and running locally without Docker.
 
-### 1. Clone and Configure Environment Variables
+### 1. Clone and set environment variables
 
 ```bash
 git clone https://github.com/yktsnet/cat-feed-tracker.git
@@ -143,7 +143,7 @@ cp pico/secrets.py.example pico/secrets.py
 # Fill in Wi-Fi info, SERVER_URL, and DEVICE_TOKEN in the Pico W-side secrets.py
 ```
 
-### 2. Database Setup
+### 2. Set up the database
 
 ```bash
 # Create role and database
@@ -155,13 +155,13 @@ psql cat_feed_tracker < server/migrations/001_initial.sql
 psql cat_feed_tracker < server/migrations/002_m2.sql
 psql cat_feed_tracker < server/migrations/003_weight.sql
 
-# Register device (match the token on the Pico W side)
+# Register the device (use the same token as on the Pico W)
 psql cat_feed_tracker -c "
   INSERT INTO devices (device_key, name) VALUES ('your-token', 'shelf-1');
 "
 ```
 
-### 3. Start the Development Server
+### 3. Start the development server
 
 ```bash
 cd server
@@ -170,9 +170,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8001
 ```
 
-Detailed API endpoint information is available in the auto-generated Swagger UI (`http://localhost:8001/docs`) after starting the server.
+After you start the server, the auto-generated Swagger UI (`http://localhost:8001/docs`) shows the API endpoints in detail.
 
-### 4. Flash Pico W and Wiring
+### 4. Wire and flash the Pico W
 
 - **Wiring**: Connect the reed switch between GP14 and GND.
 - **Flashing**: Use [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.html) to write the program.
@@ -182,16 +182,16 @@ mpremote connect /dev/ttyACM0 fs cp pico/secrets.py :secrets.py
 mpremote connect /dev/ttyACM0 fs cp pico/main.py :main.py + reset
 ```
 
-## Documentation Links
+## Documentation
 
-For details on each configuration and production operations, refer to the following documents.
+See these documents for configuration details and production operation.
 
-- **[Production Deployment Guide](./docs/deploy.md)** (systemd, Nginx, connectivity checks, etc.)
-- **[LINE Rich Menu and Webhook Integration Spec](./docs/rich_menu.md)** (rich menu setup, interactive command flow, sample data)
+- **[Production deployment guide](./docs/deploy.md)** (systemd, Nginx, connectivity checks, etc.)
+- **[LINE rich menu and Webhook integration spec](./docs/rich_menu.md)** (rich menu setup, interactive command flow, sample data)
 
 ## How this was built
 
-Development follows an issue-driven workflow that separates design (interactive AI), implementation (autonomous AI), and verification (human merge). An AI agent implements each change starting from an issue file, and dangerous operations are blocked by configuration rather than by convention. The workflow lives in [sdlc-kit](https://github.com/yktsnet/sdlc-kit), and the hooks and settings that stop dangerous operations in [dotfiles-public](https://github.com/yktsnet/dotfiles-public); the process itself is visible in this repository's issues and PRs.
+Development follows an issue-driven workflow that separates design (interactive AI), implementation (autonomous AI), and verification (human merge). An AI agent implements each change starting from an issue file, and dangerous operations are blocked by configuration rather than by convention. The workflow lives in [sdlc-kit](https://github.com/yktsnet/sdlc-kit), the hooks and settings that stop dangerous operations are in [dotfiles-public](https://github.com/yktsnet/dotfiles-public), and this repository's issues and PRs record the process.
 
 ## License
 

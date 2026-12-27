@@ -1,12 +1,12 @@
 [🇬🇧 English](rich_menu.md) | [🇯🇵 日本語](rich_menu.ja.md)
 
-# LINE Rich Menu & Webhook Integration
+# LINE rich menu and Webhook integration
 
-This document describes the LINE Messaging API integration, rich menu button layout, and related operation specifications.
+This document covers the LINE Messaging API integration, the rich menu button layout, and how the related operations behave.
 
 ---
 
-## 1. LINE Messaging API Setup
+## 1. Set up the LINE Messaging API
 
 1. Log in to the [LINE Developers Console](https://developers.line.biz/), and create a provider and a Messaging API channel.
 2. Enable Webhook in the channel settings and set the URL to `https://your-domain.example.com/api/webhook/line`.
@@ -14,29 +14,29 @@ This document describes the LINE Messaging API integration, rich menu button lay
 
 ---
 
-## 2. Rich Menu Button Actions
+## 2. Rich menu button actions
 
-The rich menu uses a 2×2 grid layout. Tapping each area automatically sends a specific text message from the user, which the server processes via the Webhook.
+The rich menu is a 2×2 grid. Tapping an area sends a fixed text message as the user, and the server responds to it through the Webhook.
 
 | Button | Sent Text | Response |
 |---|---|---|
-| **Today's Log** | `今日の記録` | Returns a list of today's feeding events so far. |
+| **Today's records** | `今日の記録` | Returns a list of today's feeding events so far. |
 | **Average** | `平均` | Returns the weekly average for the last 4 weeks and the monthly average for the last 3 months (counting only days with feeding events). |
-| **Weight** | `体重` | Starts a two-step dialog: select a cat (cats defined in `config/cats.yaml` are shown numbered) then enter the weight. After recording, displays the last 5 weight entries and feeding averages. |
+| **Weight** | `体重` | Starts a two-step dialog: select a cat (the cats defined in `config/cats.yaml` are listed with numbers), then enter the weight. After recording, displays the last 5 weight entries and feeding averages. |
 | **Settings** | `設定` | Shows the current notification on/off status and daily alert threshold, with instructions for changing them. |
 
-### Additional Text Commands
-- **`通知オン`** / **`通知オフ`**: Directly toggle notifications on/off.
+### Other text commands
+- **`通知オン`** / **`通知オフ`**: Turn notifications on or off directly.
 - **`上限変更`**: Starts a dialog to change the daily alert threshold (waits for numeric input).
-- **`キャンセル`**: Exits any pending dialog state and cancels the operation.
+- **`キャンセル`**: Leaves any dialog that is waiting for input and cancels the operation.
 
 ---
 
-## 3. Rich Menu Registration
+## 3. Register the rich menu
 
 Run the provided `setup_rich_menu.py` script to upload a 2×2 rich menu image and configure actions for the LINE official account.
 
-### How to Run
+### How to run
 
 ```bash
 # NixOS environment
@@ -49,9 +49,9 @@ LINE_CHANNEL_ACCESS_TOKEN=<YOUR_CHANNEL_ACCESS_TOKEN> python server/scripts/setu
 
 ---
 
-## 4. Sample Weight Data
+## 4. Sample weight data
 
-Sample weight records that can be imported into the database for testing and display verification.
+SQL with sample weight records that you can import into the database to test and to check the display.
 
 ```sql
 INSERT INTO cat_weights (cat_id, weight_kg, recorded_at) VALUES

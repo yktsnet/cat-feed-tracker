@@ -12,7 +12,7 @@ DEVICE_TOKEN = os.getenv("DEVICE_TOKEN", "")
 
 
 class EventIn(BaseModel):
-    sent_at: datetime | None = None  # send time on the Pico W side (optional)
+    sent_at: datetime | None = None  # when the Pico W sent it (optional)
     note: str | None = None
 
 

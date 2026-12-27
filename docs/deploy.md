@@ -1,16 +1,16 @@
 [🇬🇧 English](deploy.md) | [🇯🇵 日本語](deploy.ja.md)
 
-# Production Deployment Guide
+# Production deployment guide
 
-This document describes the production deployment procedure for `cat-feed-tracker` on a server (e.g., VPS).
+This document explains how to deploy `cat-feed-tracker` to a production server, such as a VPS.
 
 ---
 
-## 1. Service Management with systemd
+## 1. Manage the service with systemd
 
-A systemd configuration example for running the FastAPI application in the background with automatic startup.
+A systemd configuration that runs the FastAPI application in the background and starts it automatically.
 
-### Creating the Service File
+### Create the service file
 
 Create `/etc/systemd/system/cat-feed-tracker.service` with the following content:
 
@@ -30,7 +30,7 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-### Starting and Enabling the Service
+### Start and enable the service
 
 ```bash
 sudo systemctl daemon-reload
@@ -39,9 +39,9 @@ sudo systemctl enable --now cat-feed-tracker
 
 ---
 
-## 2. Nginx Reverse Proxy Configuration
+## 2. Configure the Nginx reverse proxy
 
-Configuration example for placing Nginx in front of the FastAPI application (running on port 8001).
+An example that puts Nginx in front of the FastAPI application (running on port 8001).
 
 ```nginx
 server {
@@ -61,26 +61,26 @@ server {
 
 ---
 
-## 3. Post-Deployment Verification
+## 3. Verify the deployment
 
-Before connecting the Pico W, verify that the API server is accessible from outside.
+Before connecting the Pico W, verify that the API server is reachable from outside.
 
-### Health Check
+### Health check
 
 ```bash
 curl https://your-domain.example.com/healthz
 # Should return {"status":"ok"}
 ```
 
-### LINE Webhook Path Verification
+### Check the LINE Webhook path
 
 ```bash
-# POST without a signature — 400 (Bad Request) means the app is reachable (502 Bad Gateway means Nginx/upstream issue)
+# POST without a signature: 400 (Bad Request) means the app is reachable (502 Bad Gateway means an Nginx/upstream issue)
 curl -s -o /dev/null -w "%{http_code}" -X POST https://your-domain.example.com/api/webhook/line
 # 400
 ```
 
-### End-to-End Verification
+### End-to-end check
 
 Send a test event from the command line and verify it is saved to the database.
 

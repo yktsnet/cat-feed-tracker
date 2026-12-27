@@ -17,7 +17,7 @@ scheduler = BackgroundScheduler()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Scheduled notifications (register the local times of NOTIFY_SLOTS, interpreted in TIMEZONE)
+    # Scheduled notifications (NOTIFY_SLOTS holds local times in TIMEZONE)
     tz = ZoneInfo(TZ_NAME)
     for idx, (hour, minute) in enumerate(NOTIFY_SLOTS):
         scheduler.add_job(
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
             timezone=tz,
             args=[idx],
         )
-    # Check the limit alert (every 5 minutes)
+    # Check whether to send the limit alert (every 5 minutes)
     scheduler.add_job(send_alert_if_needed, "interval", minutes=5)
     scheduler.start()
     yield

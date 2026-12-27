@@ -1,6 +1,6 @@
 -- cat-feed-tracker / 001_initial.sql
 -- M1: devices + feed_events
--- feeding_rules と notification_logs は 002_m2.sql で追加
+-- feeding_rules and notification_logs are added in 002_m2.sql
 
 CREATE TABLE devices (
     id          SERIAL PRIMARY KEY,
@@ -20,12 +20,12 @@ CREATE TABLE feed_events (
 
 CREATE INDEX idx_feed_events_received_at ON feed_events (received_at DESC);
 
--- 実行後に以下を手動で行う（パスワードは .env の DB_PASSWORD と合わせる）:
+-- After running this, do the following by hand (match the password with DB_PASSWORD in .env):
 --   ALTER USER cat_feed_tracker WITH PASSWORD '...';
 --   GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cat_feed_tracker;
 --   GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cat_feed_tracker;
 --   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cat_feed_tracker;
 --   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cat_feed_tracker;
 --
--- デバイス登録:
+-- Register a device:
 --   INSERT INTO devices (device_key, name) VALUES ('your-token-here', 'shelf-1');

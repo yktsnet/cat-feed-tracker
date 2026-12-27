@@ -1,6 +1,6 @@
 """
 cat-feed-tracker / server/app/line/webhook.py
-LINEからの照会・設定変更・体重記録ロジック
+Logic for queries, setting changes and weight records from LINE
 """
 
 import os
@@ -19,17 +19,17 @@ from app.config import CAT_PROFILES, get_tz, TZ_NAME
 
 logger = logging.getLogger(__name__)
 
-# ── ステート管理 ──────────────────────────────────────────────────────────────
+# ── State management ──────────────────────────────────────────────────────────
 _waiting_limit_input: set[str] = set()
-_waiting_weight_cat: set[str] = set()  # 猫番号の入力待ち
-_waiting_weight_input: dict[str, int] = {}  # user_id → cat_id、体重数値の入力待ち
+_waiting_weight_cat: set[str] = set()  # waiting for a cat number
+_waiting_weight_input: dict[str, int] = {}  # user_id → cat_id, waiting for a weight value
 
-# config/cats.yaml から構築（1-indexed）
+# Built from config/cats.yaml (1-indexed)
 CAT_NAMES = {i + 1: cat["name"] for i, cat in enumerate(CAT_PROFILES)}
 CAT_EMOJI = {i + 1: cat["emoji"] for i, cat in enumerate(CAT_PROFILES)}
 
 
-# ── 共通ユーティリティ ────────────────────────────────────────────────────────
+# ── Shared utilities ──────────────────────────────────────────────────────────
 def _reply(reply_token: str, text: str) -> None:
     config = Configuration(access_token=os.getenv("LINE_CHANNEL_ACCESS_TOKEN", ""))
     api = MessagingApi(ApiClient(config))
@@ -55,15 +55,15 @@ def _set_rule(key: str, value: str) -> None:
 
 
 def _clear_all_states(user_id: str) -> None:
-    """どの待機状態も全クリア（キャンセル時に使う）"""
+    """Clear every waiting state (used on cancel)"""
     _waiting_limit_input.discard(user_id)
     _waiting_weight_cat.discard(user_id)
     _waiting_weight_input.pop(user_id, None)
 
 
-# ── 既存ハンドラ ──────────────────────────────────────────────────────────────
+# ── Existing handlers ─────────────────────────────────────────────────────────
 def handle_today(reply_token: str) -> None:
-    """今日の記録：0時JSTから現在時刻までの全件"""
+    """Today's record: everything from 00:00 JST until now"""
     body = build_today_message()
     if body is None:
         body = "🐱 今日はまだ給餌の記録がありません"
@@ -71,14 +71,14 @@ def handle_today(reply_token: str) -> None:
 
 
 def handle_average(reply_token: str) -> None:
-    """週平均（直近4週）・月平均（直近3ヶ月）"""
+    """Weekly averages (last 4 weeks) and monthly averages (last 3 months)"""
     body = "🐱 給餌平均\n\n" + _build_average_text()
     _reply(reply_token, body)
 
 
 def _build_average_text() -> str:
-    """給餌平均テキストを返す（体重記録後の表示にも流用）。
-    平均は「記録がある日」のみを有効日として計算する。
+    """Return the feeding average text (also reused in the display after recording a weight).
+    Averages count only days that have a record as valid days.
     """
     tz = get_tz()
     now_utc = datetime.now(timezone.utc)
@@ -154,7 +154,7 @@ def _build_average_text() -> str:
 
 
 def handle_settings(reply_token: str) -> None:
-    """設定メニューを返す"""
+    """Return the settings menu"""
     conn = get_conn()
     try:
         with conn.cursor() as cur:
@@ -177,9 +177,9 @@ def handle_settings(reply_token: str) -> None:
     _reply(reply_token, body)
 
 
-# ── 体重ハンドラ ──────────────────────────────────────────────────────────────
+# ── Weight handlers ───────────────────────────────────────────────────────────
 def handle_weight_start(reply_token: str) -> None:
-    """猫の選択肢を表示し番号入力を促す"""
+    """Show the choice of cats and prompt for a number"""
     cat_lines = "\n".join(
         f"{i + 1}. {cat['emoji']} {cat['name']}"
         for i, cat in enumerate(CAT_PROFILES)
@@ -195,7 +195,7 @@ def handle_weight_start(reply_token: str) -> None:
 
 
 def handle_weight_cat_selected(user_id: str, reply_token: str, cat_id: int) -> None:
-    """猫が選ばれたら体重数値の入力を促す"""
+    """Prompt for a weight value once a cat is chosen"""
     _waiting_weight_cat.discard(user_id)
     _waiting_weight_input[user_id] = cat_id
     cat_name = CAT_NAMES[cat_id]
@@ -209,12 +209,12 @@ def handle_weight_cat_selected(user_id: str, reply_token: str, cat_id: int) -> N
 
 
 def handle_weight_record(user_id: str, reply_token: str, text: str) -> None:
-    """体重を DB に保存し、直近5回履歴＋給餌平均を返す"""
+    """Save the weight to the DB and return the last 5 records + the feeding averages"""
     cat_id = _waiting_weight_input[user_id]
     cat_name = CAT_NAMES[cat_id]
     emoji = CAT_EMOJI[cat_id]
 
-    # バリデーション
+    # Validation
     try:
         weight = round(float(text), 1)
         if not (0.5 <= weight <= 20.0):
@@ -225,9 +225,9 @@ def handle_weight_record(user_id: str, reply_token: str, text: str) -> None:
             "正しい体重を入力してください（例：5.6）\n"
             "キャンセルする場合は「キャンセル」",
         )
-        return  # _waiting_weight_input はそのまま（再入力待ち）
+        return  # leave _waiting_weight_input as is (waiting for re-entry)
 
-    # DB保存
+    # Save to the DB
     now_utc = datetime.now(timezone.utc)
     today_jst = now_utc.astimezone(get_tz()).date()
 
@@ -243,7 +243,7 @@ def handle_weight_record(user_id: str, reply_token: str, text: str) -> None:
                     (cat_id, weight, today_jst),
                 )
 
-        # 直近5回の体重を取得
+        # Get the last 5 weights
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -261,31 +261,31 @@ def handle_weight_record(user_id: str, reply_token: str, text: str) -> None:
 
     _waiting_weight_input.pop(user_id, None)
 
-    # 体重履歴テキスト
+    # Weight history text
     weight_lines = [f"✅ {emoji} {cat_name}の体重を記録しました\n"]
     weight_lines.append("📋 直近の体重：")
     for w, d in rows:
         marker = " ← 今回" if d == today_jst and w == weight else ""
         weight_lines.append(f"  {d.strftime('%m/%d')}  {float(w):.1f} kg{marker}")
 
-    # 給餌平均（「平均」ボタンと同じ内容）
+    # Feeding averages (same content as the 「平均」 button)
     avg_text = _build_average_text()
 
     body = "\n".join(weight_lines) + "\n\n" + avg_text
     _reply(reply_token, body)
 
 
-# ── メッセージルーティング ────────────────────────────────────────────────────
+# ── Message routing ───────────────────────────────────────────────────────────
 def handle_message(user_id: str, reply_token: str, text: str) -> None:
     text = text.strip()
 
-    # キャンセルはどの状態からでも受け付ける
+    # Cancel is accepted from any state
     if text == "キャンセル":
         _clear_all_states(user_id)
         _reply(reply_token, "キャンセルしました。")
         return
 
-    # ── 上限回数の入力待ち ──
+    # ── Waiting for the limit count ──
     if user_id in _waiting_limit_input:
         if not text.isdigit():
             _reply(
@@ -313,12 +313,12 @@ def handle_message(user_id: str, reply_token: str, text: str) -> None:
         )
         return
 
-    # ── 体重数値の入力待ち ──
+    # ── Waiting for a weight value ──
     if user_id in _waiting_weight_input:
         handle_weight_record(user_id, reply_token, text)
         return
 
-    # ── 猫番号の選択待ち ──
+    # ── Waiting for a cat number ──
     if user_id in _waiting_weight_cat:
         if text.isdigit() and 1 <= int(text) <= len(CAT_PROFILES):
             handle_weight_cat_selected(user_id, reply_token, int(text))
@@ -330,7 +330,7 @@ def handle_message(user_id: str, reply_token: str, text: str) -> None:
             )
         return
 
-    # ── 通常コマンド ──
+    # ── Normal commands ──
     if text == "今日の記録":
         handle_today(reply_token)
     elif text == "平均":

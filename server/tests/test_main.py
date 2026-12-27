@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi.testclient import TestClient
 from unittest.mock import MagicMock, patch
 
-# テスト用の環境変数
+# Environment variables for the tests
 os.environ["DEVICE_TOKEN"] = "test-token"
 os.environ["LINE_CHANNEL_SECRET"] = "test-secret"
 os.environ["LINE_CHANNEL_ACCESS_TOKEN"] = "test-access-token"
@@ -41,7 +41,7 @@ def test_events_device_not_registered(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # デバイス登録がない場合
+    # When no device is registered
     mock_cur.fetchone.return_value = None
 
     response = client.post(
@@ -60,7 +60,7 @@ def test_events_duplicate(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # 1回目の fetchone でデバイスID=1、2回目の fetchone で重複イベント存在を検出
+    # The 1st fetchone gives device ID=1, the 2nd detects an existing duplicate event
     mock_cur.fetchone.side_effect = [(1,), (999,)]
 
     response = client.post(
@@ -79,7 +79,7 @@ def test_events_success(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # 1回目の fetchone でデバイスID=1、2回目で重複なし(None)、3回目でINSERTのRETURNING(id, received_at)
+    # The 1st fetchone gives device ID=1, the 2nd no duplicate (None), the 3rd the RETURNING(id, received_at) of the INSERT
     now = datetime.now(timezone.utc)
     mock_cur.fetchone.side_effect = [(1,), None, (10, now)]
 
@@ -105,7 +105,7 @@ def test_build_today_message(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # JSTで10:00と11:30のイベント
+    # Events at 10:00 and 11:30 JST
     dt1 = datetime(2026, 6, 15, 1, 0, tzinfo=timezone.utc)
     dt2 = datetime(2026, 6, 15, 2, 30, tzinfo=timezone.utc)
     mock_cur.fetchall.return_value = [(dt1,), (dt2,)]
@@ -129,7 +129,7 @@ def test_build_scheduled_message_morning(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # JSTで10:00のイベント
+    # An event at 10:00 JST
     dt1 = datetime(2026, 6, 15, 1, 0, tzinfo=timezone.utc)
     mock_cur.fetchall.return_value = [(dt1,)]
 
@@ -152,7 +152,7 @@ def test_build_scheduled_message_afternoon(mock_get_conn):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # JSTで10:00と12:00（11:00を跨ぐ）のイベント
+    # Events at 10:00 and 12:00 JST (across 11:00)
     dt1 = datetime(2026, 6, 15, 1, 0, tzinfo=timezone.utc)
     dt2 = datetime(2026, 6, 15, 3, 0, tzinfo=timezone.utc)
     mock_cur.fetchall.return_value = [(dt1,), (dt2,)]
@@ -183,7 +183,7 @@ def test_line_webhook_invalid_signature(mock_parser):
 # Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if a UTF-8 body cannot be interpreted for a reason other than signature verification.
 @patch("app.api.webhook.parser")
 def test_line_webhook_parse_error_returns_ok(mock_parser):
-    # 署名検証以外のパース失敗（空bodyの検証リクエスト等）は例外を握りつぶして200を返す
+    # Parse failures other than signature verification (such as a verification request with an empty body) swallow the exception and return 200
     mock_parser.parse.side_effect = Exception("boom")
 
     response = client.post(
@@ -197,7 +197,7 @@ def test_line_webhook_parse_error_returns_ok(mock_parser):
 # Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} when it receives a text message correctly signed with LINE_CHANNEL_SECRET.
 # Guarantee: POST /api/webhook/line passes the sender, reply token, and text of a correctly signed text message to handle_message once.
 def test_line_webhook_valid_signature_dispatches_to_handle_message():
-    # 正常系: 実署名（HMAC-SHA256）で本物のパーサを通し、handle_message に到達することを検証
+    # Normal case: go through the real parser with a real signature (HMAC-SHA256) and verify that handle_message is reached
     import base64
     import hashlib
     import hmac
@@ -274,7 +274,7 @@ def test_build_today_message_respects_timezone_env(mock_get_conn, monkeypatch):
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
 
-    # UTCで10:00のイベント。UTC設定なら10:00、JST設定なら19:00と表示が変わるはず
+    # An event at 10:00 UTC. The display should change: 10:00 with the UTC setting, 19:00 with JST
     dt1 = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
     mock_cur.fetchall.return_value = [(dt1,)]
 
@@ -369,7 +369,7 @@ def test_send_alert_if_needed_disabled_sends_nothing(mock_get_conn, mock_get_api
     mock_cur = MagicMock()
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     mock_get_conn.return_value = mock_conn
-    # alert_limit=1、notify_enabled=false、以降は呼ばれても上限超過・未発火になる値
+    # Values with alert_limit=1 and notify_enabled=false, and from there on over the limit and not yet fired even if called
     mock_cur.fetchone.side_effect = [("1",), ("false",), None, (100,)]
 
     from app.line.notify import send_alert_if_needed

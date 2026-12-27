@@ -12,7 +12,7 @@ DEVICE_TOKEN = os.getenv("DEVICE_TOKEN", "")
 
 
 class EventIn(BaseModel):
-    sent_at: datetime | None = None  # Pico W 側の送信時刻（任意）
+    sent_at: datetime | None = None  # send time on the Pico W side (optional)
     note: str | None = None
 
 
@@ -22,7 +22,7 @@ def receive_event(
     response: Response,
     authorization: str = Header(...),
 ):
-    # トークン検証
+    # Verify the token
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or token != DEVICE_TOKEN:
         raise HTTPException(status_code=401, detail="unauthorized")
@@ -31,7 +31,7 @@ def receive_event(
     try:
         with conn:
             with conn.cursor() as cur:
-                # device_key でデバイスを引く
+                # Look up the device by device_key
                 cur.execute(
                     "SELECT id FROM devices WHERE device_key = %s",
                     (DEVICE_TOKEN,),
@@ -41,7 +41,7 @@ def receive_event(
                     raise HTTPException(status_code=403, detail="device not registered")
                 device_id = row[0]
 
-                # 重複チェック（UNIQUE 制約でも弾かれるが事前確認）
+                # Check for duplicates (the UNIQUE constraint also rejects them, but check first)
                 now = datetime.now(timezone.utc)
                 cur.execute(
                     """
@@ -52,12 +52,12 @@ def receive_event(
                     (device_id,),
                 )
                 if cur.fetchone():
-                    # 30秒以内の重複はスキップ（エラーではなく 200 で返す）
+                    # Skip duplicates within 30 seconds (return 200, not an error)
                     logger.warning("duplicate event ignored: device_id=%s", device_id)
                     response.status_code = status.HTTP_200_OK
                     return {"status": "duplicate", "ignored": True}
 
-                # 保存
+                # Save
                 cur.execute(
                     """
                     INSERT INTO feed_events (device_id, received_at, sent_at, note)

@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-@context/conventions.md
-
 ## コマンド
 
 - テスト: `cd server && PYTHONPATH=. pytest`（外部 DB 不要なモック構成）
@@ -15,6 +13,18 @@
 - サーバは PostgreSQL に記録し、APScheduler で 1 日 3 回（JST 11:00 / 16:00 / 21:00）LINE にまとめ通知。
 - LINE Webhook で給餌履歴・体重記録・設定変更を対話的に操作。
 - DB は psycopg2 の生 SQL（ORM なし）。マイグレーションは `server/migrations/` に生 SQL、手動適用。
+
+## 規約
+
+- SQL のパラメータは `%s` プレースホルダで渡す。
+- サーバのテストは `get_conn` を mock し、外部 DB に依存させない。
+- `pico/main.py` は MicroPython 固有のモジュール（`machine`, `network` 等）を使うので、標準 Python では動かない。接続情報は `pico/secrets.py`（ignore 対象）に置く。
+
+### 既知のハードコード（OSS 向け外部化の対象）
+
+- 猫名・絵文字: `webhook.py` の `CAT_NAMES`, `CAT_EMOJI`
+- タイムゾーン: `JST = timedelta(hours=9)` が `webhook.py`, `notify.py` に散在
+- 通知時刻: `main.py` の cron 時刻（UTC 2,7,12）、`notify.py` の `SLOT_LABELS` / スロット境界
 
 ## 保証
 

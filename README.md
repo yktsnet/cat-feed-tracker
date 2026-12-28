@@ -111,7 +111,7 @@ This tool records each open/close of a reed switch on the feeding shelf door as 
 
 - **Raw SQL via psycopg2, no ORM**: The schema is small and applying migrations by hand is enough, so we don't pay for an abstraction layer.
 - **Scheduled digests instead of per-event notifications**: A notification on every open/close is noisy, so there are only three time-slot digests a day, plus an immediate alert, at most once a day, on overfeeding.
-- **Externalized configuration for cat names, notification times, etc.**: Values that differ between households live in `config/`, so you can adjust them without changing code.
+- **Externalized configuration for cat names, notification times, etc.**: Values that differ between households are kept out of the code: cat names in `config/cats.yaml`, and the time zone and notification times in the `TIMEZONE` and `NOTIFY_SLOTS` environment variables.
 
 ## Scope
 

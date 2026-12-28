@@ -10,7 +10,7 @@
 ## Architecture essentials
 
 - A Pico W (MicroPython) uses a reed switch to detect the feeding shelf opening and closing, and sends `POST /api/events` to the FastAPI server.
-- The server records to PostgreSQL, and APScheduler sends a summary notification to LINE 3 times a day (JST 11:00 / 16:00 / 21:00).
+- The server records to PostgreSQL, and APScheduler sends a summary notification to LINE 3 times a day (by default at 11:00 / 16:00 / 21:00 in Asia/Tokyo).
 - Users view the feeding history, record weights and change settings interactively through the LINE Webhook.
 - DB access is raw SQL through psycopg2 (no ORM). Migrations are raw SQL in `server/migrations/`, applied by hand.
 
@@ -20,11 +20,10 @@
 - Server tests mock `get_conn` and do not depend on an external DB.
 - `pico/main.py` uses MicroPython-specific modules (`machine`, `network`, etc.), so it does not run on standard Python. Put connection information in `pico/secrets.py` (ignored).
 
-### Known hardcoding (to be externalized for OSS)
+### Configuration
 
-- Cat names and emoji: `CAT_NAMES`, `CAT_EMOJI` in `webhook.py`
-- Time zone: `JST = timedelta(hours=9)` is scattered over `webhook.py` and `notify.py`
-- Notification times: the cron times in `main.py` (UTC 2,7,12), and `SLOT_LABELS` / the slot boundaries in `notify.py`
+- Cat names and emoji: `config/cats.yaml`
+- Time zone and notification times: the environment variables `TIMEZONE` and `NOTIFY_SLOTS`, read in `server/app/config.py`
 
 ## Guarantees
 

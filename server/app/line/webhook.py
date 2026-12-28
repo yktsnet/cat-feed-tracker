@@ -63,7 +63,7 @@ def _clear_all_states(user_id: str) -> None:
 
 # ── Existing handlers ─────────────────────────────────────────────────────────
 def handle_today(reply_token: str) -> None:
-    """Today's record: everything from 00:00 JST until now"""
+    """Today's record: everything from 00:00 local time until now"""
     body = build_today_message()
     if body is None:
         body = "🐱 今日はまだ給餌の記録がありません"

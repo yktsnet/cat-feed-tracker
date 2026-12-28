@@ -96,7 +96,7 @@ def test_events_success(mock_get_conn):
 
 # Guarantee: build_today_message() returns a body containing "今日の記録" if there are events for the current day.
 # Guarantee: build_today_message() lists the time of each event as HH:MM.
-# Guarantee: build_today_message() adds the time elapsed since the previous one to the second and later times, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
+# Guarantee: build_today_message() appends the time since the previous event to every time after the first, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
 # Guarantee: build_today_message() includes "本日計N回" at the end.
 @patch("app.line.notify.get_conn")
 def test_build_today_message(mock_get_conn):
@@ -143,8 +143,8 @@ def test_build_scheduled_message_morning(mock_get_conn):
 
 # Guarantee: build_scheduled_message(slot_idx) includes "給餌まとめ（〜HH:MM）" in the heading, with the end time of that time slot.
 # Guarantee: build_scheduled_message(slot_idx) lists the times, as HH:MM, of the current day's events up to the end of that time slot.
-# Guarantee: build_scheduled_message(slot_idx) adds the time elapsed since the previous one to the second and later times, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
-# Guarantee: build_scheduled_message(slot_idx) inserts the divider line "─────────" between two events when the hour in which a previous time slot ends comes after the hour of the earlier event and not after the hour of the later event.
+# Guarantee: build_scheduled_message(slot_idx) appends the time since the previous event to every time after the first, as +N分 under 60 minutes, +N時間 for whole hours, and +N時間M分 otherwise.
+# Guarantee: build_scheduled_message(slot_idx) inserts the divider line "─────────" between two consecutive events when the end hour of an earlier time slot is later than the first event's hour and no later than the second event's hour.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_afternoon(mock_get_conn):
     mock_conn = MagicMock()
@@ -180,7 +180,7 @@ def test_line_webhook_invalid_signature(mock_parser):
     assert response.status_code == 400
     assert response.json() == {"detail": "invalid signature"}
 
-# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if a UTF-8 body cannot be interpreted for a reason other than signature verification.
+# Guarantee: POST /api/webhook/line returns 200 with {"status": "ok"} even if parsing a UTF-8 body fails for a reason other than signature verification.
 @patch("app.api.webhook.parser")
 def test_line_webhook_parse_error_returns_ok(mock_parser):
     # Parse failures other than signature verification (such as a verification request with an empty body) swallow the exception and return 200
@@ -253,7 +253,7 @@ def test_build_today_message_no_events_returns_none(mock_get_conn):
     from app.line.notify import build_today_message
     assert build_today_message() is None
 
-# Guarantee: build_scheduled_message(slot_idx) returns None if there are no target events.
+# Guarantee: build_scheduled_message(slot_idx) returns None if there are no events on the current day before the end of that time slot.
 @patch("app.line.notify.get_conn")
 def test_build_scheduled_message_no_events_returns_none(mock_get_conn):
     mock_conn = MagicMock()
